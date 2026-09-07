@@ -808,6 +808,9 @@ struct iwl_cmd_meta {
  * @atomic_nic_access: register and device memory access doesn't sleep, so
  *	it may be done from atomic context
  * @rx_split_rb: the device may be able to create split RBs
+ * @rxq_map_by_frame_type: the firmware maps a received frame to an RX queue by
+ *	its frame type (ucast data / all others) rather than by the RSS hash. RSS
+ *	is unused in this mode.
  */
 struct iwl_trans_info {
 	const char *name;
@@ -822,6 +825,7 @@ struct iwl_trans_info {
 	u8 num_rxqs;
 	bool atomic_nic_access;
 	bool rx_split_rb;
+	bool rxq_map_by_frame_type;
 };
 
 struct iwl_trans_ops;
@@ -1539,6 +1543,9 @@ static inline void iwl_trans_set_info(struct iwl_trans *trans,
 				      struct iwl_trans_info *info)
 {
 	struct iwl_trans_info *write;
+
+	/* mapping by frame type only tells ucast data and all others apart */
+	WARN_ON(info->rxq_map_by_frame_type && info->num_rxqs > 2);
 
 	write = (void *)(uintptr_t)&trans->info;
 	*write = *info;

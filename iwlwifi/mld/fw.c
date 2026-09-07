@@ -74,7 +74,8 @@ static int iwl_mld_send_rss_cfg_cmd(struct iwl_mld *mld)
 
 	lockdep_assert_wiphy(mld->wiphy);
 
-	if (mld->trans->info.num_rxqs == 1)
+	if (mld->trans->info.rxq_map_by_frame_type ||
+	    mld->trans->info.num_rxqs == 1)
 		return 0;
 
 	/* Do not direct RSS traffic to Q 0 which is our fallback queue */
@@ -523,6 +524,8 @@ static int iwl_mld_configure_rxq(struct iwl_mld *mld)
 
 	cmd->num_queues = num_queues;
 	cmd->en_split_rb = mld->trans->info.rx_split_rb;
+
+	cmd->rx_queue_no_rss_mode = mld->trans->info.rxq_map_by_frame_type;
 
 	for (i = 0; i < num_queues; i++) {
 		struct iwl_trans_rxq_dma_data data;
