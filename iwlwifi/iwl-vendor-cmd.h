@@ -122,6 +122,11 @@
  *	missed beacons above which %IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT
  *	is sent, given in &IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH.
  *	0 (the default) disables the event.
+ * @IWL_MVM_VENDOR_CMD_SET_TXP_PROFILE: set a SAR profile using the required
+ *	%IWL_MVM_VENDOR_ATTR_SAR_PROFILE and optional
+ *	%IWL_MVM_VENDOR_ATTR_SAR_CHAIN attributes. If no chain is specified,
+ *	apply the profile to both chains; otherwise preserve the other chain.
+ *	Supported by MLD only.
  */
 
 enum iwl_mvm_vendor_cmd {
@@ -184,6 +189,7 @@ enum iwl_mvm_vendor_cmd {
 	IWL_MVM_VENDOR_CMD_DBG_CLEAR_MONITOR_BUFFER		= 0x3b,
 	IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT			= 0x3c,
 	IWL_MVM_VENDOR_CMD_SET_UNSTABLE_CONN_THRESH		= 0x3d,
+	IWL_MVM_VENDOR_CMD_SET_TXP_PROFILE			= 0x3e,
 };
 
 /**
@@ -835,6 +841,11 @@ enum iwl_vendor_link_type {
  * @IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH: percentage of missed beacons
  *	above which %IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT is sent (u8),
  *	10-90, or 0 to disable it. Other values are rejected.
+ * @IWL_MVM_VENDOR_ATTR_SAR_PROFILE: required u8 SAR profile ID (1 or 2) for
+ *	%IWL_MVM_VENDOR_CMD_SET_TXP_PROFILE. Profile 0 (disable SAR) is forbidden.
+ * @IWL_MVM_VENDOR_ATTR_SAR_CHAIN: optional u8 chain selector for
+ *	%IWL_MVM_VENDOR_CMD_SET_TXP_PROFILE: 0 selects chain A, 1 selects chain B.
+ *	If omitted, apply the profile to both chains.
  *
  * @NUM_IWL_MVM_VENDOR_ATTR: number of vendor attributes
  * @MAX_IWL_MVM_VENDOR_ATTR: highest vendor attribute number
@@ -962,6 +973,8 @@ enum iwl_mvm_vendor_attr {
 	IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_PCT			= 0x82,
 	IWL_MVM_VENDOR_ATTR_LINK_ID				= 0x83,
 	IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH		= 0x84,
+	IWL_MVM_VENDOR_ATTR_SAR_PROFILE				= 0x85,
+	IWL_MVM_VENDOR_ATTR_SAR_CHAIN				= 0x86,
 
 	NUM_IWL_MVM_VENDOR_ATTR,
 	MAX_IWL_MVM_VENDOR_ATTR = NUM_IWL_MVM_VENDOR_ATTR - 1,
