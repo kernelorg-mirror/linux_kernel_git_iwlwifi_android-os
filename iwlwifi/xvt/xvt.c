@@ -334,6 +334,7 @@ static void iwl_xvt_stop(struct iwl_op_mode *op_mode)
 	}
 
 	iwl_fw_flush_dumps(&xvt->fwrt);
+	iwl_trans_op_mode_leave(xvt->trans);
 	iwl_fw_runtime_free(&xvt->fwrt);
 
 	iwl_phy_db_free(xvt->phy_db);
