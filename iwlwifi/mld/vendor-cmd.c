@@ -75,6 +75,8 @@ iwl_mld_vendor_attr_policy[NUM_IWL_MVM_VENDOR_ATTR] = {
 	[IWL_MVM_VENDOR_ATTR_SAR_PROFILE] =
 		NLA_POLICY_RANGE(NLA_U8, 1, 2),
 	[IWL_MVM_VENDOR_ATTR_SAR_CHAIN] = NLA_POLICY_MAX(NLA_U8, 1),
+	[IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS] =
+		NLA_POLICY_EXACT_LEN(IWL_VENDOR_CUSTOM_TXP_NUM_LIMITS * sizeof(s32)),
 	[IWL_MVM_VENDOR_ATTR_RFIM_INFO] = { .type = NLA_NESTED },
 	[IWL_MVM_VENDOR_ATTR_RFIM_FREQ] = NLA_POLICY_MAX(NLA_U16,
 							 IWL_RFI_MAX_FREQ_VAL),
@@ -246,6 +248,96 @@ static int iwl_mld_vendor_set_txp_profile_by_chain_idx(struct wiphy *wiphy,
 	}
 
 	return iwl_mld_set_dynamic_txp_profile(mld, chain_a, chain_b);
+}
+
+static bool iwl_mld_custom_txp_limits_valid(const s32 *limits)
+{
+	for (int i = 0; i < IWL_VENDOR_CUSTOM_TXP_NUM_LIMITS; i++) {
+		if (limits[i] < IWL_VENDOR_CUSTOM_TXP_MIN_DBM ||
+		    limits[i] > IWL_VENDOR_CUSTOM_TXP_MAX_DBM)
+			return false;
+	}
+
+	return true;
+}
+
+static __le16 iwl_mld_custom_txp_to_fw(s32 limit)
+{
+	if (limit == -1)
+		return cpu_to_le16(IWL_DEV_MAX_TX_POWER);
+
+	/* user space limit is in dBm, the FW expects 1/8 dBm */
+	return cpu_to_le16(limit * 8);
+}
+
+static void
+iwl_mld_custom_txp_chain_to_fw(struct iwl_mld *mld,
+			       struct iwl_tx_power_driver_limits *cmd,
+			       int chain,
+			       s32 limit_24, s32 limit_5, s32 limit_6)
+{
+	cmd->dev_24[chain] = iwl_mld_custom_txp_to_fw(limit_24);
+	cmd->dev_52_low[chain] = iwl_mld_custom_txp_to_fw(limit_5);
+	cmd->dev_6ghz[chain] = iwl_mld_custom_txp_to_fw(limit_6);
+	cmd->dev_52_high[chain] = cmd->dev_52_low[chain];
+
+	IWL_DEBUG_RADIO(mld,
+			"Custom TXP chain %c: 2.4GHz=%d 5GHz=%d 6GHz=%d\n",
+			'A' + chain, (s16)le16_to_cpu(cmd->dev_24[chain]),
+			(s16)le16_to_cpu(cmd->dev_52_low[chain]),
+			(s16)le16_to_cpu(cmd->dev_6ghz[chain]));
+}
+
+static int iwl_mld_vendor_set_custom_txp(struct wiphy *wiphy,
+					 struct wireless_dev *wdev,
+					 const void *data, int data_len)
+{
+	u32 cmd_id = WIDE_ID(PHY_OPS_GROUP, DRIVER_LIMITS_CMD);
+	struct ieee80211_hw *hw = wiphy_to_ieee80211_hw(wiphy);
+	struct iwl_mld *mld = IWL_MAC80211_GET_MLD(hw);
+	struct iwl_tx_power_driver_limits old_limits;
+	struct iwl_tx_power_driver_limits cmd = {};
+	struct nlattr **tb __free(kfree) = NULL;
+	bool old_limits_set;
+	const s32 *limits;
+	int ret;
+
+	if (iwl_fw_lookup_cmd_ver(mld->fw, cmd_id, 0) != 3)
+		return -EOPNOTSUPP;
+
+	tb = iwl_mld_parse_vendor_data(data, data_len);
+	if (IS_ERR(tb))
+		return PTR_ERR(tb);
+
+	if (!tb[IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS])
+		return -EINVAL;
+
+	limits = nla_data(tb[IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS]);
+	if (!iwl_mld_custom_txp_limits_valid(limits))
+		return -EINVAL;
+
+	iwl_mld_custom_txp_chain_to_fw(mld, &cmd, 0,
+				       limits[IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_24],
+				       limits[IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_5],
+				       limits[IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_6]);
+	iwl_mld_custom_txp_chain_to_fw(mld, &cmd, 1,
+				       limits[IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_24],
+				       limits[IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_5],
+				       limits[IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_6]);
+
+	old_limits = mld->custom_txp_limits;
+	old_limits_set = mld->custom_txp_limits_set;
+
+	mld->custom_txp_limits = cmd;
+	mld->custom_txp_limits_set = true;
+
+	ret = iwl_mld_send_custom_txp_limits(mld);
+	if (ret) {
+		mld->custom_txp_limits = old_limits;
+		mld->custom_txp_limits_set = old_limits_set;
+	}
+
+	return ret;
 }
 
 static int iwl_mld_vendor_ppag_get_table(struct wiphy *wiphy,
@@ -1116,6 +1208,17 @@ static const struct wiphy_vendor_command iwl_mld_vendor_commands[] = {
 		},
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV,
 		.doit = iwl_mld_vendor_set_txp_profile_by_chain_idx,
+		.policy = iwl_mld_vendor_attr_policy,
+		.maxattr = MAX_IWL_MVM_VENDOR_ATTR,
+	},
+	{
+		.info = {
+			.vendor_id = INTEL_OUI,
+			.subcmd = IWL_MVM_VENDOR_CMD_SET_CUSTOM_TXP,
+		},
+		.flags = WIPHY_VENDOR_CMD_NEED_WDEV |
+			 WIPHY_VENDOR_CMD_NEED_RUNNING,
+		.doit = iwl_mld_vendor_set_custom_txp,
 		.policy = iwl_mld_vendor_attr_policy,
 		.maxattr = MAX_IWL_MVM_VENDOR_ATTR,
 	},

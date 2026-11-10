@@ -708,6 +708,12 @@ void iwl_mld_mac80211_stop(struct ieee80211_hw *hw, bool suspend)
 	    (IS_ENABLED(CONFIG_PM_SLEEP) && iwl_mld_no_wowlan_suspend(mld)))
 		iwl_mld_stop_fw(mld);
 
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+	/* Wi-Fi is turned off, user space re-applies the limits if needed */
+	if (!suspend)
+		mld->custom_txp_limits_set = false;
+#endif
+
 	/* Clear in_hw_restart flag when stopping the hw, as mac80211 won't
 	 * execute the restart.
 	 */

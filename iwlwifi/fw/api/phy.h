@@ -52,7 +52,8 @@ enum iwl_phy_ops_subcmd_ids {
 	AP_TX_POWER_CONSTRAINTS_CMD = 0x0C,
 
 	/**
-	 * @DRIVER_LIMITS_CMD: &struct iwl_tx_power_driver_limits_v1
+	 * @DRIVER_LIMITS_CMD: &struct iwl_tx_power_driver_limits_v1,
+	 * &struct iwl_tx_power_driver_limits_v2 or
 	 * &struct iwl_tx_power_driver_limits
 	 */
 	DRIVER_LIMITS_CMD = 0x0D,

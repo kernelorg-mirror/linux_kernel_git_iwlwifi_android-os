@@ -22,6 +22,7 @@ int iwl_mld_config_sar_profiles(struct iwl_mld *mld, int prof_a, int prof_b);
 
 #ifdef CPTCFG_IWL_VENDOR_CMDS
 int iwl_mld_get_sar_geo_profile(struct iwl_mld *mld);
+int iwl_mld_send_custom_txp_limits(struct iwl_mld *mld);
 #endif
 
 #endif /* __iwl_mld_regulatory_h__ */

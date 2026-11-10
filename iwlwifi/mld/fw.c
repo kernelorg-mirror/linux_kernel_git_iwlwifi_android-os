@@ -628,6 +628,9 @@ static int iwl_mld_config_fw(struct iwl_mld *mld)
 	iwl_mld_init_tas(mld);
 	iwl_mld_init_ap_type_tables(mld);
 	iwl_mld_rfi_send_config_cmd(mld);
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+	iwl_mld_send_custom_txp_limits(mld);
+#endif
 
 #ifdef CPTCFG_IWLWIFI_SUPPORT_DEBUG_OVERRIDES
 	iwl_mld_send_system_features_control(mld);

@@ -347,6 +347,18 @@ struct iwl_mld {
 	u8 unstable_conn_thresh_pct;
 #endif
 
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+	/**
+	 * @custom_txp_limits: custom TX power limits set by user space. Re-sent
+	 *	to the FW on every FW load and cleared when the device is stopped.
+	 */
+	struct iwl_tx_power_driver_limits custom_txp_limits;
+	/**
+	 * @custom_txp_limits_set: &custom_txp_limits is valid
+	 */
+	bool custom_txp_limits_set;
+#endif
+
 	struct ptp_data ptp_data;
 
 	struct iwl_mld_tx_gp2 tx_gp2;

@@ -896,18 +896,40 @@ struct iwl_tx_power_driver_limits_v1 {
 } __packed; /* DRIVER_LIMITS_API_S_VER_1 */
 
 /**
- * struct iwl_tx_power_driver_limits - tx power limitations
+ * struct iwl_tx_power_driver_limits_v2 - tx power limitations
  * DRIVER_LIMITS_CMD
  * @dev_24: device TX power restriction in 1/8 dBms
  * @dev_52_low: device TX power restriction upper band - low
  * @dev_52_high: device TX power restriction upper band - high
  * @reserved: must be set to 0
  */
-struct iwl_tx_power_driver_limits {
+struct iwl_tx_power_driver_limits_v2 {
 	__le16 dev_24;
 	__le16 dev_52_low;
 	__le16 dev_52_high;
 	__le16 reserved;
 } __packed; /* DRIVER_LIMITS_API_S_VER_2 */
+
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+/**
+ * struct iwl_tx_power_driver_limits - per chain tx power limitations
+ * DRIVER_LIMITS_CMD
+ * @dev_24: per chain device TX power restriction in 1/8 dBm
+ * @dev_52_low: per chain device TX power restriction upper band - low
+ * @dev_52_high: per chain device TX power restriction upper band - high
+ * @dev_6ghz: per chain device TX power restriction 6 GHz band
+ * @reserved: must be set to 0
+ *
+ * Arrays are indexed by chain (0 = chain A, 1 = chain B).
+ * %IWL_DEV_MAX_TX_POWER means no restriction.
+ */
+struct iwl_tx_power_driver_limits {
+	__le16 dev_24[IWL_NUM_CHAIN_LIMITS];
+	__le16 dev_52_low[IWL_NUM_CHAIN_LIMITS];
+	__le16 dev_52_high[IWL_NUM_CHAIN_LIMITS];
+	__le16 dev_6ghz[IWL_NUM_CHAIN_LIMITS];
+	__le32 reserved;
+} __packed; /* DRIVER_LIMITS_API_S_VER_3 */
+#endif /* CPTCFG_IWL_VENDOR_CMDS */
 
 #endif /* __iwl_fw_api_power_h__ */

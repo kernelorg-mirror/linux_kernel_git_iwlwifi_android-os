@@ -576,6 +576,21 @@ void iwl_mld_init_tas(struct iwl_mld *mld)
 }
 
 #ifdef CPTCFG_IWL_VENDOR_CMDS
+int iwl_mld_send_custom_txp_limits(struct iwl_mld *mld)
+{
+	u32 cmd_id = WIDE_ID(PHY_OPS_GROUP, DRIVER_LIMITS_CMD);
+	int ret;
+
+	if (!mld->custom_txp_limits_set)
+		return 0;
+
+	ret = iwl_mld_send_cmd_pdu(mld, cmd_id, &mld->custom_txp_limits);
+	if (ret)
+		IWL_ERR(mld, "Failed to send DRIVER_LIMITS_CMD (%d)\n", ret);
+
+	return ret;
+}
+
 int iwl_mld_get_sar_geo_profile(struct iwl_mld *mld)
 {
 	union iwl_geo_tx_power_profiles_cmd cmd = {

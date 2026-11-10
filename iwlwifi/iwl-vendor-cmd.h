@@ -127,6 +127,10 @@
  *	%IWL_MVM_VENDOR_ATTR_SAR_CHAIN attributes. If no chain is specified,
  *	apply the profile to both chains; otherwise preserve the other chain.
  *	Supported by MLD only.
+ * @IWL_MVM_VENDOR_CMD_SET_CUSTOM_TXP: set custom absolute per chain and
+ *	per band TX power limits using %IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS.
+ *	The limits are cleared when the device is stopped.
+ *	Supported by MLD only.
  */
 
 enum iwl_mvm_vendor_cmd {
@@ -190,6 +194,7 @@ enum iwl_mvm_vendor_cmd {
 	IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT			= 0x3c,
 	IWL_MVM_VENDOR_CMD_SET_UNSTABLE_CONN_THRESH		= 0x3d,
 	IWL_MVM_VENDOR_CMD_SET_TXP_PROFILE			= 0x3e,
+	IWL_MVM_VENDOR_CMD_SET_CUSTOM_TXP			= 0x3f,
 };
 
 /**
@@ -846,6 +851,11 @@ enum iwl_vendor_link_type {
  * @IWL_MVM_VENDOR_ATTR_SAR_CHAIN: optional u8 chain selector for
  *	%IWL_MVM_VENDOR_CMD_SET_TXP_PROFILE: 0 selects chain A, 1 selects chain B.
  *	If omitted, apply the profile to both chains.
+ * @IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS: binary attribute containing an
+ *	array of %IWL_VENDOR_CUSTOM_TXP_NUM_LIMITS s32 absolute power values in
+ *	dBm, see &enum iwl_vendor_custom_txp_limit. Valid range is
+ *	%IWL_VENDOR_CUSTOM_TXP_MIN_DBM to %IWL_VENDOR_CUSTOM_TXP_MAX_DBM;
+ *	-1 disables the limit.
  *
  * @NUM_IWL_MVM_VENDOR_ATTR: number of vendor attributes
  * @MAX_IWL_MVM_VENDOR_ATTR: highest vendor attribute number
@@ -975,10 +985,43 @@ enum iwl_mvm_vendor_attr {
 	IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH		= 0x84,
 	IWL_MVM_VENDOR_ATTR_SAR_PROFILE				= 0x85,
 	IWL_MVM_VENDOR_ATTR_SAR_CHAIN				= 0x86,
+	IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS			= 0x87,
 
 	NUM_IWL_MVM_VENDOR_ATTR,
 	MAX_IWL_MVM_VENDOR_ATTR = NUM_IWL_MVM_VENDOR_ATTR - 1,
 };
+
+/**
+ * enum iwl_vendor_custom_txp_limit - custom TX power limits order
+ *
+ * Order of the values in %IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS.
+ * The core 1 values follow the core 0 values.
+ *
+ * @IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_24: core 0, chain A, 2.4 GHz
+ * @IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_5: core 0, chain A, 5 GHz
+ * @IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_6: core 0, chain A, 6 GHz
+ * @IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_24: core 0, chain B, 2.4 GHz
+ * @IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_5: core 0, chain B, 5 GHz
+ * @IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_6: core 0, chain B, 6 GHz
+ * @IWL_VENDOR_CUSTOM_TXP_CORE0_NUM_LIMITS: number of core 0 limits
+ * @IWL_VENDOR_CUSTOM_TXP_NUM_LIMITS: total number of limits (core 0 and 1)
+ */
+enum iwl_vendor_custom_txp_limit {
+	IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_24,
+	IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_5,
+	IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_A_6,
+	IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_24,
+	IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_5,
+	IWL_VENDOR_CUSTOM_TXP_CORE0_CHAIN_B_6,
+
+	IWL_VENDOR_CUSTOM_TXP_CORE0_NUM_LIMITS,
+	IWL_VENDOR_CUSTOM_TXP_NUM_LIMITS =
+		2 * IWL_VENDOR_CUSTOM_TXP_CORE0_NUM_LIMITS,
+};
+
+#define IWL_VENDOR_CUSTOM_TXP_MIN_DBM	(-64)
+#define IWL_VENDOR_CUSTOM_TXP_MAX_DBM	(63)
+
 #define IWL_MVM_VENDOR_FILTER_ARP_NA IWL_MVM_VENDOR_ATTR_FILTER_ARP_NA
 #define IWL_MVM_VENDOR_FILTER_GTK IWL_MVM_VENDOR_ATTR_FILTER_GTK
 #endif /* __VENDOR_CMD_H__ */
