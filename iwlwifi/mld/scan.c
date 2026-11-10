@@ -779,7 +779,11 @@ iwl_mld_scan_use_ebs(struct iwl_mld *mld, struct ieee80211_vif *vif,
 		!mld->scan.last_ebs_failed &&
 		vif->type != NL80211_IFTYPE_P2P_DEVICE &&
 		(!low_latency || fw_has_api(capa, IWL_UCODE_TLV_API_FRAG_EBS)) &&
-		ieee80211_vif_type_p2p(vif) != NL80211_IFTYPE_AP);
+		ieee80211_vif_type_p2p(vif) != NL80211_IFTYPE_AP
+#ifdef CPTCFG_IWLWIFI_SUPPORT_DEBUG_OVERRIDES
+		&& mld->trans->dbg_cfg.MLD_ENABLE_EBS
+#endif
+		);
 }
 
 static u8
