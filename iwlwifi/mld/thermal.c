@@ -437,6 +437,7 @@ static u32 iwl_mld_ctdp_get_max_budget(struct iwl_mld *mld)
 		break;
 	case IWL_CFG_RF_TYPE_WH:
 	case IWL_CFG_RF_TYPE_PE:
+	case IWL_CFG_RF_TYPE_EG:
 	default:
 		default_power_budget = 5550;
 		break;

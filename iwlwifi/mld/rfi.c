@@ -217,7 +217,8 @@ bool iwl_mld_rfi_supported(struct iwl_mld *mld,
 
 	if (rfi_feature == IWL_MLD_RFI_DLVR_FEATURE) {
 		if (mac_type == IWL_CFG_MAC_TYPE_SC2 ||
-		    mac_type == IWL_CFG_MAC_TYPE_SC2F)
+		    mac_type == IWL_CFG_MAC_TYPE_SC2F ||
+		    mac_type == IWL_CFG_MAC_TYPE_SC3)
 			return false;
 
 		return fw_has_capa(&mld->fw->ucode_capa,
@@ -229,6 +230,7 @@ bool iwl_mld_rfi_supported(struct iwl_mld *mld,
 	return (mac_type == IWL_CFG_MAC_TYPE_SC ||
 		mac_type == IWL_CFG_MAC_TYPE_SC2 ||
 		mac_type == IWL_CFG_MAC_TYPE_SC2F ||
+		mac_type == IWL_CFG_MAC_TYPE_SC3 ||
 		(iwl_trans_get_device_id(mld->trans) == IWL_4D40_DEVICE_ID &&
 		 rf_type != IWL_CFG_RF_TYPE_GF)) &&
 	       fw_has_capa(&mld->fw->ucode_capa,
