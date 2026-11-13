@@ -930,6 +930,22 @@ struct iwl_tx_power_driver_limits {
 	__le16 dev_6ghz[IWL_NUM_CHAIN_LIMITS];
 	__le32 reserved;
 } __packed; /* DRIVER_LIMITS_API_S_VER_3 */
+
+/**
+ * struct iwl_get_tx_power_rsp - TX power of the latest data frame
+ * GET_TX_POWER_CMD response
+ * @latest_tx_power: per chain TX power of the latest transmitted data frame
+ *	in 1/8 dBm, indexed by chain (0 = chain A, 1 = chain B). Only
+ *	valid for the chains set in @tx_chain_mask.
+ * @tx_chain_mask: chains used for the latest data frame (BIT(0) chain A,
+ *	BIT(1) chain B), 0 if no data frame was transmitted yet
+ * @reserved: reserved
+ */
+struct iwl_get_tx_power_rsp {
+	__le16 latest_tx_power[IWL_NUM_CHAIN_LIMITS];
+	u8 tx_chain_mask;
+	u8 reserved[3];
+} __packed; /* GET_TX_POWER_RSP_API_S_VER_1 */
 #endif /* CPTCFG_IWL_VENDOR_CMDS */
 
 #endif /* __iwl_fw_api_power_h__ */

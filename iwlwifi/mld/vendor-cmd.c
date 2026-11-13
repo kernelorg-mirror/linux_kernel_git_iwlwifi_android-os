@@ -340,6 +340,83 @@ static int iwl_mld_vendor_set_custom_txp(struct wiphy *wiphy,
 	return ret;
 }
 
+static int iwl_mld_vendor_get_max_tx_power(struct wiphy *wiphy,
+					   struct wireless_dev *wdev,
+					   const void *data, int data_len)
+{
+	static const u32 unavail_attrs[] = {
+		IWL_MVM_VENDOR_ATTR_TXP_MAX_NON_DBS_CHAIN_A,
+		IWL_MVM_VENDOR_ATTR_TXP_MAX_NON_DBS_CHAIN_B,
+		IWL_MVM_VENDOR_ATTR_TXP_MAX_DBS_CHAIN_A,
+		IWL_MVM_VENDOR_ATTR_TXP_MAX_DBS_CHAIN_B,
+		IWL_MVM_VENDOR_ATTR_TXP_AVG_CHAIN_A,
+		IWL_MVM_VENDOR_ATTR_TXP_AVG_CHAIN_B,
+	};
+	struct iwl_host_cmd cmd = {
+		.id = WIDE_ID(PHY_OPS_GROUP, GET_TX_POWER_CMD),
+		.flags = CMD_WANT_SKB,
+	};
+	struct ieee80211_hw *hw = wiphy_to_ieee80211_hw(wiphy);
+	struct iwl_mld *mld = IWL_MAC80211_GET_MLD(hw);
+	const struct iwl_get_tx_power_rsp *rsp;
+	s32 latest_a = -1, latest_b = -1;
+	struct sk_buff *skb;
+	int ret;
+
+	if (iwl_fw_lookup_notif_ver(mld->fw, PHY_OPS_GROUP,
+				    GET_TX_POWER_CMD, 0) != 1)
+		return -EOPNOTSUPP;
+
+	ret = iwl_mld_send_cmd(mld, &cmd);
+	if (ret)
+		return ret;
+
+	if (IWL_FW_CHECK(mld,
+			 iwl_rx_packet_payload_len(cmd.resp_pkt) != sizeof(*rsp),
+			 "Unexpected GET_TX_POWER_CMD response size %u (expected %zu)\n",
+			 iwl_rx_packet_payload_len(cmd.resp_pkt), sizeof(*rsp))) {
+		iwl_free_resp(&cmd);
+		return -EIO;
+	}
+
+	rsp = (void *)cmd.resp_pkt->data;
+
+	/* Known issue: -1 (not available) is also a valid -0.25 dBm value */
+	/* FW reports 1/8 dBm, user space expects 1/4 dBm */
+	if (rsp->tx_chain_mask & BIT(0))
+		latest_a = (s16)le16_to_cpu(rsp->latest_tx_power[0]) / 2;
+	if (rsp->tx_chain_mask & BIT(1))
+		latest_b = (s16)le16_to_cpu(rsp->latest_tx_power[1]) / 2;
+
+	IWL_DEBUG_RADIO(mld, "Latest TX power: mask=0x%x A=%d B=%d\n",
+			rsp->tx_chain_mask, latest_a, latest_b);
+
+	iwl_free_resp(&cmd);
+
+	skb = cfg80211_vendor_cmd_alloc_reply_skb(wiphy,
+						  (ARRAY_SIZE(unavail_attrs) + 2) *
+						  nla_total_size(sizeof(s32)));
+	if (!skb)
+		return -ENOMEM;
+
+	for (int i = 0; i < ARRAY_SIZE(unavail_attrs); i++) {
+		if (nla_put_s32(skb, unavail_attrs[i], -1))
+			goto nla_put_failure;
+	}
+
+	if (nla_put_s32(skb, IWL_MVM_VENDOR_ATTR_TXP_LATEST_CHAIN_A,
+			latest_a) ||
+	    nla_put_s32(skb, IWL_MVM_VENDOR_ATTR_TXP_LATEST_CHAIN_B,
+			latest_b))
+		goto nla_put_failure;
+
+	return cfg80211_vendor_cmd_reply(skb);
+
+nla_put_failure:
+	kfree_skb(skb);
+	return -ENOBUFS;
+}
+
 static int iwl_mld_vendor_ppag_get_table(struct wiphy *wiphy,
 					 struct wireless_dev *wdev,
 					 const void *data,
@@ -1219,6 +1296,17 @@ static const struct wiphy_vendor_command iwl_mld_vendor_commands[] = {
 		.flags = WIPHY_VENDOR_CMD_NEED_WDEV |
 			 WIPHY_VENDOR_CMD_NEED_RUNNING,
 		.doit = iwl_mld_vendor_set_custom_txp,
+		.policy = iwl_mld_vendor_attr_policy,
+		.maxattr = MAX_IWL_MVM_VENDOR_ATTR,
+	},
+	{
+		.info = {
+			.vendor_id = INTEL_OUI,
+			.subcmd = IWL_MVM_VENDOR_CMD_GET_MAX_TX_POWER,
+		},
+		.flags = WIPHY_VENDOR_CMD_NEED_WDEV |
+			 WIPHY_VENDOR_CMD_NEED_RUNNING,
+		.doit = iwl_mld_vendor_get_max_tx_power,
 		.policy = iwl_mld_vendor_attr_policy,
 		.maxattr = MAX_IWL_MVM_VENDOR_ATTR,
 	},

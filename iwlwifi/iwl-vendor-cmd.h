@@ -131,6 +131,10 @@
  *	per band TX power limits using %IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS.
  *	The limits are cleared when the device is stopped.
  *	Supported by MLD only.
+ * @IWL_MVM_VENDOR_CMD_GET_MAX_TX_POWER: get TX power information. The reply
+ *	contains all the %IWL_MVM_VENDOR_ATTR_TXP_* attributes, -1 means the
+ *	value is not available.
+ *	Supported by MLD only.
  */
 
 enum iwl_mvm_vendor_cmd {
@@ -195,6 +199,7 @@ enum iwl_mvm_vendor_cmd {
 	IWL_MVM_VENDOR_CMD_SET_UNSTABLE_CONN_THRESH		= 0x3d,
 	IWL_MVM_VENDOR_CMD_SET_TXP_PROFILE			= 0x3e,
 	IWL_MVM_VENDOR_CMD_SET_CUSTOM_TXP			= 0x3f,
+	IWL_MVM_VENDOR_CMD_GET_MAX_TX_POWER			= 0x40,
 };
 
 /**
@@ -856,6 +861,22 @@ enum iwl_vendor_link_type {
  *	dBm, see &enum iwl_vendor_custom_txp_limit. Valid range is
  *	%IWL_VENDOR_CUSTOM_TXP_MIN_DBM to %IWL_VENDOR_CUSTOM_TXP_MAX_DBM;
  *	-1 disables the limit.
+ * @IWL_MVM_VENDOR_ATTR_TXP_MAX_NON_DBS_CHAIN_A: maximum non-DBS TX power of
+ *	chain A (s32, 0.25 dBm units)
+ * @IWL_MVM_VENDOR_ATTR_TXP_MAX_NON_DBS_CHAIN_B: maximum non-DBS TX power of
+ *	chain B (s32, 0.25 dBm units)
+ * @IWL_MVM_VENDOR_ATTR_TXP_MAX_DBS_CHAIN_A: maximum DBS TX power of chain A
+ *	(s32, 0.25 dBm units)
+ * @IWL_MVM_VENDOR_ATTR_TXP_MAX_DBS_CHAIN_B: maximum DBS TX power of chain B
+ *	(s32, 0.25 dBm units)
+ * @IWL_MVM_VENDOR_ATTR_TXP_LATEST_CHAIN_A: TX power of the latest data frame
+ *	on chain A (s32, 0.25 dBm units)
+ * @IWL_MVM_VENDOR_ATTR_TXP_LATEST_CHAIN_B: TX power of the latest data frame
+ *	on chain B (s32, 0.25 dBm units)
+ * @IWL_MVM_VENDOR_ATTR_TXP_AVG_CHAIN_A: average TX power of chain A
+ *	(s32, 0.25 dBm units)
+ * @IWL_MVM_VENDOR_ATTR_TXP_AVG_CHAIN_B: average TX power of chain B
+ *	(s32, 0.25 dBm units)
  *
  * @NUM_IWL_MVM_VENDOR_ATTR: number of vendor attributes
  * @MAX_IWL_MVM_VENDOR_ATTR: highest vendor attribute number
@@ -986,6 +1007,14 @@ enum iwl_mvm_vendor_attr {
 	IWL_MVM_VENDOR_ATTR_SAR_PROFILE				= 0x85,
 	IWL_MVM_VENDOR_ATTR_SAR_CHAIN				= 0x86,
 	IWL_MVM_VENDOR_ATTR_CUSTOM_TXP_LIMITS			= 0x87,
+	IWL_MVM_VENDOR_ATTR_TXP_MAX_NON_DBS_CHAIN_A		= 0x88,
+	IWL_MVM_VENDOR_ATTR_TXP_MAX_NON_DBS_CHAIN_B		= 0x89,
+	IWL_MVM_VENDOR_ATTR_TXP_MAX_DBS_CHAIN_A			= 0x8a,
+	IWL_MVM_VENDOR_ATTR_TXP_MAX_DBS_CHAIN_B			= 0x8b,
+	IWL_MVM_VENDOR_ATTR_TXP_LATEST_CHAIN_A			= 0x8c,
+	IWL_MVM_VENDOR_ATTR_TXP_LATEST_CHAIN_B			= 0x8d,
+	IWL_MVM_VENDOR_ATTR_TXP_AVG_CHAIN_A			= 0x8e,
+	IWL_MVM_VENDOR_ATTR_TXP_AVG_CHAIN_B			= 0x8f,
 
 	NUM_IWL_MVM_VENDOR_ATTR,
 	MAX_IWL_MVM_VENDOR_ATTR = NUM_IWL_MVM_VENDOR_ATTR - 1,

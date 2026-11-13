@@ -58,6 +58,14 @@ enum iwl_phy_ops_subcmd_ids {
 	 */
 	DRIVER_LIMITS_CMD = 0x0D,
 
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+	/**
+	 * @GET_TX_POWER_CMD: no payload, the response is
+	 * &struct iwl_get_tx_power_rsp
+	 */
+	GET_TX_POWER_CMD = 0x0E,
+#endif /* CPTCFG_IWL_VENDOR_CMDS */
+
 	/**
 	 * @CT_KILL_NOTIFICATION: &struct ct_kill_notif
 	 */
