@@ -6159,8 +6159,8 @@ bool ieee80211_assoc_config_link(struct ieee80211_mgd_assoc_data *assoc_data,
 		if (elems->uora_element)
 			bss_conf->uora_ocw_range = elems->uora_element[0];
 
-		ieee80211_he_op_ie_to_bss_conf(&sdata->vif, elems->he_operation);
-		ieee80211_he_spr_ie_to_bss_conf(&sdata->vif, elems->he_spr);
+		ieee80211_he_op_ie_to_bss_conf(bss_conf, elems->he_operation);
+		ieee80211_he_spr_ie_to_bss_conf(bss_conf, elems->he_spr);
 		/* TODO: OPEN: what happens if BSS color disable is set? */
 	}
 

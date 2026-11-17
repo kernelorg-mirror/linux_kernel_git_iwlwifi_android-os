@@ -2456,12 +2456,12 @@ ieee80211_he_cap_ie_to_sta_he_cap(struct ieee80211_sub_if_data *sdata,
 				  const struct ieee80211_he_6ghz_capa *he_6ghz_capa,
 				  struct link_sta_info *link_sta);
 void
-ieee80211_he_spr_ie_to_bss_conf(struct ieee80211_vif *vif,
+ieee80211_he_spr_ie_to_bss_conf(struct ieee80211_bss_conf *bss_conf,
 				const struct ieee80211_he_spr *he_spr_ie_elem);
 
 void
-ieee80211_he_op_ie_to_bss_conf(struct ieee80211_vif *vif,
-			const struct ieee80211_he_operation *he_op_ie_elem);
+ieee80211_he_op_ie_to_bss_conf(struct ieee80211_bss_conf *bss_conf,
+			       const struct ieee80211_he_operation *he_op_ie_elem);
 
 /* S1G */
 bool ieee80211_s1g_is_twt_setup(struct sk_buff *skb);
