@@ -5972,26 +5972,26 @@ bool ieee80211_assoc_config_link(struct ieee80211_mgd_assoc_data *assoc_data,
 
 	/* AIDs 56-63 are reserved in UHR APs (Critical Update Type/Counter) */
 	if (elems->unrestricted_ap_mode >= IEEE80211_CONN_MODE_UHR &&
-	    sdata->vif.cfg.aid >= 56 && sdata->vif.cfg.aid <= 63) {
+	    params->aid >= 56 && params->aid <= 63) {
 		link_info(link, "UHR AP %pM assigned AID %d, expect PS issues\n",
-			  link->u.mgd.bssid, sdata->vif.cfg.aid);
+			  link->u.mgd.bssid, params->aid);
 		if (ieee80211_hw_check(&sdata->local->hw, STRICT)) {
 			ret = false;
 			goto out;
 		}
 	} else if (elems->unrestricted_ap_mode >= IEEE80211_CONN_MODE_EHT &&
-		   sdata->vif.cfg.aid == 2007) {
+		   params->aid == 2007) {
 		link_info(link, "EHT AP %pM assigned AID 2007, expect trigger issues\n",
 			  link->u.mgd.bssid);
 		if (ieee80211_hw_check(&sdata->local->hw, STRICT)) {
 			ret = false;
 			goto out;
 		}
-	} else if (sdata->vif.cfg.aid &&
-		   sdata->vif.cfg.aid < (1 << cbss->max_bssid_indicator)) {
+	} else if (params->aid &&
+		   params->aid < (1 << cbss->max_bssid_indicator)) {
 		link_info(link, "multi-BSSID AP %pM with MaxBSSID %d assigned AID %d, expect PS issues\n",
 			  link->u.mgd.bssid, cbss->max_bssid_indicator,
-			  sdata->vif.cfg.aid);
+			  params->aid);
 		if (ieee80211_hw_check(&sdata->local->hw, STRICT)) {
 			ret = false;
 			goto out;
@@ -7050,6 +7050,7 @@ static bool ieee80211_assoc_success(struct ieee80211_sub_if_data *sdata,
 			.action_frame = IEEE80211_PARSE_ACTION_FRAME_UNSPECIFIED,
 			.elem_start = elem_start,
 			.elem_len = elem_len,
+			.aid = sdata->vif.cfg.aid,
 		};
 		struct ieee80211_link_data *link;
 		struct link_sta_info *link_sta;
@@ -11415,6 +11416,7 @@ ieee80211_process_ml_reconf_resp(struct ieee80211_sub_if_data *sdata,
 			.action_frame = IEEE80211_PARSE_ACTION_FRAME_UNSPECIFIED,
 			.elem_start = pos,
 			.elem_len = len,
+			.aid = sdata->vif.cfg.aid,
 		};
 		struct ieee80211_link_data *link;
 		struct link_sta_info *link_sta;

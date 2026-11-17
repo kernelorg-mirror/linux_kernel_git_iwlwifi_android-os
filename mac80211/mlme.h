@@ -40,6 +40,7 @@ struct ieee80211_assoc_config_link_params {
 	enum ieee80211_parse_action_frame action_frame;
 	const u8 *elem_start;
 	unsigned int elem_len;
+	u16 aid;
 	bool skip_bw_check;
 };
 
