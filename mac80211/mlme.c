@@ -6088,14 +6088,6 @@ bool ieee80211_assoc_config_link(struct ieee80211_mgd_assoc_data *assoc_data,
 			bss_conf->epcs_support = bss_conf->eht_support &&
 				!!(elems->eht_cap->fixed.mac_cap_info[0] &
 				   IEEE80211_EHT_MAC_CAP0_EPCS_PRIO_ACCESS);
-
-			/* EPCS might be already enabled but a new added link
-			 * does not support EPCS. This should not really happen
-			 * in practice.
-			 */
-			if (sdata->u.mgd.epcs.enabled &&
-			    !bss_conf->epcs_support)
-				ieee80211_epcs_teardown(sdata);
 		} else {
 			bss_conf->eht_support = false;
 			bss_conf->epcs_support = false;
@@ -11473,6 +11465,13 @@ ieee80211_process_ml_reconf_resp(struct ieee80211_sub_if_data *sdata,
 		if (!ieee80211_assoc_config_link(sdata->u.mgd.reconf.add_links_data,
 						 link, &params, &changed))
 			goto disconnect;
+
+		/*
+		 * EPCS might be already enabled but a new added link does
+		 * not support EPCS. This should not really happen in practice.
+		 */
+		if (sdata->u.mgd.epcs.enabled && !link->conf->epcs_support)
+			ieee80211_epcs_teardown(sdata);
 
 		/* The AP MLD indicated success for this link, but the station
 		 * profile status indicated otherwise. Since there is an
