@@ -2426,7 +2426,7 @@ int _ieee80211_link_use_channel(struct ieee80211_link_data *link,
 
 	lockdep_assert_wiphy(local->hw.wiphy);
 
-	if (!ieee80211_vif_link_active(&sdata->vif, link->link_id)) {
+	if (!ieee80211_vif_link_active(&sdata->vif, link->conf)) {
 		ieee80211_link_update_chanreq(link, chanreq);
 		return 0;
 	}

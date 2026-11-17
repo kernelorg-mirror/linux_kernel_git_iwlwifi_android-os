@@ -1973,12 +1973,14 @@ struct ieee80211_conf {
  *	current channel and the expected time of the first beacon in the new
  *	channel, expressed in TU.
  * @link_id: the link ID of the link doing the channel switch, 0 for non-MLO
+ * @link: the bss_conf struct of the link doing the channel switch
  */
 struct ieee80211_channel_switch {
 	u64 timestamp;
 	u32 device_timestamp;
 	bool block_tx;
 	struct cfg80211_chan_def chandef;
+	struct ieee80211_bss_conf *link;
 	u8 count;
 	u8 link_id;
 	u32 delay;
@@ -2291,16 +2293,17 @@ static inline bool ieee80211_vif_is_mld(const struct ieee80211_vif *vif)
 /**
  * ieee80211_vif_link_active - check if a given link is active
  * @vif: the vif
- * @link_id: the link ID to check
+ * @link: the link's bss_conf to check
  * Return: %true if the vif is an MLD and the link is active, or if
  *	the vif is not an MLD and the link ID is 0; %false otherwise.
  */
-static inline bool ieee80211_vif_link_active(const struct ieee80211_vif *vif,
-					     unsigned int link_id)
+static inline bool
+ieee80211_vif_link_active(const struct ieee80211_vif *vif,
+			  const struct ieee80211_bss_conf *link)
 {
 	if (!ieee80211_vif_is_mld(vif))
-		return link_id == 0;
-	return vif->active_links & BIT(link_id);
+		return link == &vif->bss_conf;
+	return vif->active_links & BIT(link->link_id);
 }
 
 #define for_each_vif_active_link(vif, link, link_id)				\

@@ -2156,13 +2156,17 @@ int ieee80211_reconfig(struct ieee80211_local *local)
 		for (link_id = 0;
 		     link_id < ARRAY_SIZE(sdata->vif.link_conf);
 		     link_id++) {
-			if (!ieee80211_vif_link_active(&sdata->vif, link_id))
+			struct ieee80211_link_data *tmp;
+
+			tmp = sdata_dereference(sdata->link[link_id], sdata);
+			if (!tmp)
 				continue;
 
-			link = sdata_dereference(sdata->link[link_id], sdata);
-			if (!link)
+			if (!ieee80211_vif_link_active(&sdata->vif, tmp->conf))
 				continue;
 
+			/* used below, must be the (only) active link */
+			link = tmp;
 			ieee80211_assign_chanctx(local, sdata, link);
 		}
 

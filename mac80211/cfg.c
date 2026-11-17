@@ -3846,7 +3846,7 @@ int __ieee80211_request_smps_mgd(struct ieee80211_sub_if_data *sdata,
 	if (WARN_ON_ONCE(sdata->vif.type != NL80211_IFTYPE_STATION))
 		return -EINVAL;
 
-	if (!ieee80211_vif_link_active(&sdata->vif, link->link_id))
+	if (!ieee80211_vif_link_active(&sdata->vif, link->conf))
 		return 0;
 
 	old_req = link->u.mgd.req_smps;
@@ -3969,7 +3969,7 @@ static void ieee80211_set_cqm_rssi_link(struct ieee80211_sub_if_data *sdata,
 	conf->cqm_rssi_high = rssi_high;
 	link->u.mgd.last_cqm_event_signal = 0;
 
-	if (!ieee80211_vif_link_active(&sdata->vif, link->link_id))
+	if (!ieee80211_vif_link_active(&sdata->vif, link->conf))
 		return;
 
 	if (sdata->u.mgd.associated &&
@@ -4702,6 +4702,7 @@ __ieee80211_channel_switch(struct wiphy *wiphy, struct net_device *dev,
 	ch_switch.block_tx = params->block_tx;
 	ch_switch.chandef = chanreq.oper;
 	ch_switch.count = params->count;
+	ch_switch.link = link_conf;
 
 	err = drv_pre_channel_switch(sdata, &ch_switch);
 	if (err)

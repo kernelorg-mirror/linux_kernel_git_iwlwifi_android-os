@@ -2747,7 +2747,7 @@ static void ieee80211_csa_switch_work(struct wiphy *wiphy,
 	 * have a reserved chanctx, etc. Just switch over the chandef and
 	 * update cfg80211 directly.
 	 */
-	if (!ieee80211_vif_link_active(&sdata->vif, link->link_id)) {
+	if (!ieee80211_vif_link_active(&sdata->vif, link->conf)) {
 		struct link_sta_info *link_sta;
 		struct sta_info *ap_sta;
 
@@ -3088,6 +3088,7 @@ ieee80211_sta_process_chanswitch(struct ieee80211_link_data *link,
 		.link_id = link->link_id,
 		.timestamp = timestamp,
 		.device_timestamp = device_timestamp,
+		.link = link->conf,
 	};
 	u32 csa_time_tu;
 	ktime_t now;
@@ -3164,7 +3165,7 @@ ieee80211_sta_process_chanswitch(struct ieee80211_link_data *link,
 		case IEEE80211_CSA_SOURCE_OTHER_LINK:
 			/* active link: we want to see the beacon to continue */
 			if (ieee80211_vif_link_active(&sdata->vif,
-						      link->link_id))
+						      link->conf))
 				return;
 
 			/* switch work ran, so just complete the process */
@@ -3269,7 +3270,7 @@ ieee80211_sta_process_chanswitch(struct ieee80211_link_data *link,
 
 	conf = rcu_dereference_protected(link->conf->chanctx_conf,
 					 lockdep_is_held(&local->hw.wiphy->mtx));
-	if (ieee80211_vif_link_active(&sdata->vif, link->link_id) && !conf) {
+	if (ieee80211_vif_link_active(&sdata->vif, link->conf) && !conf) {
 		link_info(link,
 			  "no channel context assigned to vif?, disconnecting\n");
 		goto drop_connection;
@@ -3324,7 +3325,7 @@ ieee80211_sta_process_chanswitch(struct ieee80211_link_data *link,
 	csa_time_tu = (max_t(int, csa_ie.count, 1) - 1) * link->conf->beacon_int;
 	link->u.mgd.csa.time = now + ieee80211_tu_to_ktime(csa_time_tu);
 
-	if (ieee80211_vif_link_active(&sdata->vif, link->link_id) &&
+	if (ieee80211_vif_link_active(&sdata->vif, link->conf) &&
 	    local->ops->channel_switch) {
 		/*
 		 * Use driver's channel switch callback, the driver will
@@ -4446,11 +4447,11 @@ static void ieee80211_set_disassoc(struct ieee80211_sub_if_data *sdata,
 		     link_id++) {
 			struct ieee80211_link_data *link;
 
-			if (!ieee80211_vif_link_active(&sdata->vif, link_id))
+			link = sdata_dereference(sdata->link[link_id], sdata);
+			if (!link)
 				continue;
 
-			link = sdata_dereference(sdata->link[link_id], sdata);
-			if (WARN_ON_ONCE(!link))
+			if (!ieee80211_vif_link_active(&sdata->vif, link->conf))
 				continue;
 
 			if (link->u.mgd.csa.blocked_tx)

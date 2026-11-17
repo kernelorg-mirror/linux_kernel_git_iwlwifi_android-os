@@ -223,7 +223,7 @@ __iwl_mvm_mld_assign_vif_chanctx(struct iwl_mvm *mvm,
 	 * firmware later on link-info change, which mac80211 guarantees
 	 * for link switch after the stations are set up
 	 */
-	if (ieee80211_vif_link_active(vif, link_conf->link_id)) {
+	if (ieee80211_vif_link_active(vif, link_conf)) {
 		ret = iwl_mvm_link_changed(mvm, vif, link_conf,
 					   LINK_CONTEXT_MODIFY_ACTIVE |
 					   LINK_CONTEXT_MODIFY_RATES_INFO,
@@ -550,7 +550,7 @@ iwl_mvm_mld_link_info_changed_station(struct iwl_mvm *mvm,
 		return;
 
 	/* not yet marked active in vif means during link switch */
-	if (!ieee80211_vif_link_active(vif, link_conf->link_id) &&
+	if (!ieee80211_vif_link_active(vif, link_conf) &&
 	    vif->cfg.assoc && mvmvif->link[link_conf->link_id]->phy_ctxt)
 		link_changes |= LINK_CONTEXT_MODIFY_ACTIVE;
 

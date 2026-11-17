@@ -222,7 +222,7 @@ int drv_conf_tx(struct ieee80211_local *local,
 	if (!check_sdata_in_driver(sdata))
 		return -EIO;
 
-	if (!ieee80211_vif_link_active(&sdata->vif, link->link_id))
+	if (!ieee80211_vif_link_active(&sdata->vif, link->conf))
 		return 0;
 
 	if (params->cw_min == 0 || params->cw_min > params->cw_max) {
@@ -334,7 +334,7 @@ int drv_assign_vif_chanctx(struct ieee80211_local *local,
 	if (!check_sdata_in_driver(sdata))
 		return -EIO;
 
-	if (!ieee80211_vif_link_active(&sdata->vif, link_conf->link_id))
+	if (!ieee80211_vif_link_active(&sdata->vif, link_conf))
 		return 0;
 
 	trace_drv_assign_vif_chanctx(local, sdata, link_conf, ctx);
@@ -366,7 +366,7 @@ void drv_unassign_vif_chanctx(struct ieee80211_local *local,
 	if (!check_sdata_in_driver(sdata))
 		return;
 
-	if (!ieee80211_vif_link_active(&sdata->vif, link_conf->link_id))
+	if (!ieee80211_vif_link_active(&sdata->vif, link_conf))
 		return;
 
 	trace_drv_unassign_vif_chanctx(local, sdata, link_conf, ctx);
@@ -487,7 +487,7 @@ void drv_link_info_changed(struct ieee80211_local *local,
 	if (!check_sdata_in_driver(sdata))
 		return;
 
-	if (!ieee80211_vif_link_active(&sdata->vif, link_id))
+	if (!ieee80211_vif_link_active(&sdata->vif, info))
 		return;
 
 	trace_drv_link_info_changed(local, sdata, info, changed);
