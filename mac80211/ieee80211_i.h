@@ -505,6 +505,8 @@ struct ieee80211_mgd_assoc_data {
 
 	__le16 ext_mld_capa_ops;
 
+	u32 uhr_omp_timeout_us;
+
 	u8 fils_nonces[2 * FILS_NONCE_LEN];
 	u8 fils_kek[FILS_MAX_KEK_LEN];
 	size_t fils_kek_len;

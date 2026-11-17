@@ -4251,6 +4251,7 @@ static void ieee80211_set_associated(struct ieee80211_sub_if_data *sdata,
 	lockdep_assert_wiphy(local->hw.wiphy);
 
 	sdata->u.mgd.associated = true;
+	sdata->u.mgd.uhr_omp.timeout_us = assoc_data->uhr_omp_timeout_us;
 
 	for (link_id = 0; link_id < IEEE80211_MLD_MAX_NUM_LINKS; link_id++) {
 		struct cfg80211_bss *cbss = assoc_data->link[link_id].bss;
@@ -6127,7 +6128,7 @@ bool ieee80211_assoc_config_link(struct ieee80211_mgd_assoc_data *assoc_data,
 			goto out;
 		}
 
-		sdata->u.mgd.uhr_omp.timeout_us = omp_to_us;
+		assoc_data->uhr_omp_timeout_us = omp_to_us;
 	} else {
 		bss_conf->uhr_support = false;
 	}
