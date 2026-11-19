@@ -2073,7 +2073,9 @@ static int iwl_drv_load_fseq_image(struct iwl_trans *trans, struct iwl_fw *fw,
 		goto out;
 	}
 
-	if (fseq_fw->size < sizeof(*fseq) +
+	if (le32_to_cpu(fseq->bt_len) > 10 * 1024 * 1024 ||
+	    le32_to_cpu(fseq->wifi_len) > 10 * 1024 * 1024 ||
+	    fseq_fw->size < sizeof(*fseq) +
 			    le32_to_cpu(fseq->bt_len) +
 			    le32_to_cpu(fseq->wifi_len)) {
 		IWL_ERR(trans, "invalid image sizes or file size\n");
