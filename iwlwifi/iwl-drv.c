@@ -2021,143 +2021,6 @@ static void _iwl_op_mode_stop(struct iwl_drv *drv)
 	}
 }
 
-/**
- * enum iwl_fseq_image_match - FSEQ image validation and match result
- * @IWL_FSEQ_IMAGE_INVALID: image data is invalid
- * @IWL_FSEQ_IMAGE_VALID: image data is valid but does not match
- * @IWL_FSEQ_IMAGE_MATCH: image data is valid and matches the platform
- */
-enum iwl_fseq_image_match {
-	IWL_FSEQ_IMAGE_INVALID,
-	IWL_FSEQ_IMAGE_VALID,
-	IWL_FSEQ_IMAGE_MATCH,
-};
-
-static enum iwl_fseq_image_match
-iwl_drv_fseq_image_matches(struct iwl_trans *trans, const u8 *data, u32 len,
-			   u32 platform_config)
-{
-	while (len >= sizeof(struct iwl_ucode_tlv)) {
-		const struct iwl_ucode_tlv *tlv;
-		u32 tlv_len, aligned_tlv_len;
-
-		len -= sizeof(*tlv);
-		tlv = (const void *)data;
-		tlv_len = le32_to_cpu(tlv->length);
-		if (len < tlv_len)
-			return IWL_FSEQ_IMAGE_INVALID;
-
-		aligned_tlv_len = ALIGN(tlv_len, 4);
-		if (len < aligned_tlv_len)
-			return IWL_FSEQ_IMAGE_INVALID;
-
-		if (le32_to_cpu(tlv->type) == IWL_UCODE_TLV_FSEQ_BIN_VERSION) {
-			const struct iwl_fw_fseq_bin_version *ver;
-			u32 fseq_cnvi_id;
-
-			if (tlv_len != sizeof(*ver))
-				return IWL_FSEQ_IMAGE_INVALID;
-
-			ver = (const void *)tlv->data;
-			fseq_cnvi_id = le32_to_cpu(ver->cnvi_id);
-			if (IWL_PDGC_PLATFORM_CONFIG(fseq_cnvi_id) ==
-			    platform_config &&
-			    CNVI_AUX_MISC_CHIP_PROD_TYPE(trans->info.hw_cnv_id) ==
-			    CNVI_AUX_MISC_CHIP_PROD_TYPE(fseq_cnvi_id))
-				return IWL_FSEQ_IMAGE_MATCH;
-			return IWL_FSEQ_IMAGE_VALID;
-		}
-
-		len -= aligned_tlv_len;
-		data += sizeof(*tlv) + aligned_tlv_len;
-	}
-
-	return len ? IWL_FSEQ_IMAGE_INVALID : IWL_FSEQ_IMAGE_VALID;
-}
-
-static ssize_t iwl_drv_get_fseq_image_size(const struct iwl_fseq_file *fseq,
-					    size_t remaining)
-{
-	size_t fseq_len = sizeof(*fseq);
-	size_t total_len;
-	size_t wifi_len;
-	size_t bt_len;
-
-	if (remaining < fseq_len)
-		return -EINVAL;
-
-	bt_len = le32_to_cpu(fseq->bt_len);
-	wifi_len = le32_to_cpu(fseq->wifi_len);
-	if (check_add_overflow(fseq_len, wifi_len, &total_len) ||
-	    check_add_overflow(total_len, bt_len, &total_len) ||
-	    total_len > remaining)
-		return -EINVAL;
-
-	return total_len;
-}
-
-static const struct iwl_fseq_file *
-iwl_drv_find_fseq_image(struct iwl_trans *trans,
-			const struct firmware *fseq_fw)
-{
-	const struct iwl_fseq_file *fseq = (const void *)fseq_fw->data;
-	size_t remaining = fseq_fw->size;
-	u32 platform_config = 0;
-
-	/* FSEQ files for non-SC2/SC2F hardware contain a single image. */
-	if (CSR_HW_REV_TYPE(trans->info.hw_rev) != IWL_CFG_MAC_TYPE_SC2 &&
-	    CSR_HW_REV_TYPE(trans->info.hw_rev) != IWL_CFG_MAC_TYPE_SC2F) {
-		if (iwl_drv_get_fseq_image_size(fseq, fseq_fw->size) < 0)
-			return NULL;
-		if (memcmp(fseq->magic, IWL_FSEQ_MAGIC, sizeof(fseq->magic)))
-			return NULL;
-
-		return fseq;
-	}
-
-	/*
-	 * SC2/SC2F FSEQ files contain images for multiple platforms.
-	 * Find the image that matches the platform configuration from BIOS.
-	 * If BIOS cannot be read, platform_config remains zero (NVL).
-	 */
-	iwl_bios_get_pdgc(trans, &platform_config);
-
-	while (remaining) {
-		enum iwl_fseq_image_match match;
-		ssize_t image_size;
-		u32 wifi_len;
-		u32 bt_len;
-
-		image_size = iwl_drv_get_fseq_image_size(fseq, remaining);
-		if (image_size < 0)
-			return NULL;
-		if (memcmp(fseq->magic, IWL_FSEQ_MAGIC, sizeof(fseq->magic)))
-			return NULL;
-
-		bt_len = le32_to_cpu(fseq->bt_len);
-		wifi_len = le32_to_cpu(fseq->wifi_len);
-		match = iwl_drv_fseq_image_matches(trans, fseq->data + bt_len,
-						   wifi_len, platform_config);
-		if (match == IWL_FSEQ_IMAGE_INVALID)
-			return NULL;
-		if (match == IWL_FSEQ_IMAGE_MATCH)
-			return fseq;
-
-		remaining -= image_size;
-		if (!remaining)
-			break;
-		if (remaining < IWL_FSEQ_SEPARATOR_LEN ||
-		    memcmp((const u8 *)fseq + image_size,
-			   IWL_FSEQ_SEPARATOR, IWL_FSEQ_SEPARATOR_LEN))
-			return NULL;
-		remaining -= IWL_FSEQ_SEPARATOR_LEN;
-		fseq = (const void *)((const u8 *)fseq + image_size +
-				      IWL_FSEQ_SEPARATOR_LEN);
-	}
-
-	return NULL;
-}
-
 static int iwl_drv_load_fseq_image(struct iwl_trans *trans, struct iwl_fw *fw,
 				   struct iwl_firmware_pieces *pieces)
 	__context_unsafe("FIXME: the CNVR_AUX_MISC_CHIP access might be broken")
@@ -2175,15 +2038,20 @@ static int iwl_drv_load_fseq_image(struct iwl_trans *trans, struct iwl_fw *fw,
 	u32 cnvi_id, cnvr_id;
 	u32 aligned_tlv_len;
 	char filename[100];
+	u32 pdgc = 0;
 	int err;
 
-#define FSEQ_ID(v)	(CNVI_AUX_MISC_CHIP_MAC_STEP(v) << 12 | \
-			 CNVI_AUX_MISC_CHIP_PROD_TYPE(v))
+#define FSEQ_ID(v, extra)	((extra) << 16 | \
+				 CNVI_AUX_MISC_CHIP_MAC_STEP(v) << 12 | \
+				 CNVI_AUX_MISC_CHIP_PROD_TYPE(v))
 
 	cnvi_id = trans->info.hw_cnv_id;
 	cnvr_id = iwl_trans_read_prph_no_grab(trans, CNVR_AUX_MISC_CHIP);
+	/* some platforms with SC need differentiation */
+	if (trans->mac_cfg->device_family == IWL_DEVICE_FAMILY_SC)
+		iwl_bios_get_pdgc(trans, &pdgc);
 	scnprintf(filename, sizeof(filename), IWL_FSEQ_FILE,
-		  FSEQ_ID(cnvi_id), FSEQ_ID(cnvr_id));
+		  FSEQ_ID(cnvi_id, pdgc), FSEQ_ID(cnvr_id, 0));
 
 	err = mandatory_fseq ?
 		request_firmware(&fseq_fw, filename, trans->dev) :
@@ -2191,10 +2059,25 @@ static int iwl_drv_load_fseq_image(struct iwl_trans *trans, struct iwl_fw *fw,
 	if (err)
 		return mandatory_fseq ? -ENOENT : 0;
 
-	fseq = iwl_drv_find_fseq_image(trans, fseq_fw);
-	if (!fseq) {
+	if (fseq_fw->size < sizeof(*fseq)) {
+		IWL_ERR(trans, "invalid FSEQ file size\n");
 		err = -EINVAL;
-		IWL_ERR(trans, "no usable FSEQ image in %s\n", filename);
+		goto out;
+	}
+
+	fseq = (const void *)fseq_fw->data;
+
+	if (memcmp(fseq->magic, IWL_FSEQ_MAGIC, sizeof(fseq->magic))) {
+		IWL_ERR(trans, "invalid image magic\n");
+		err = -EINVAL;
+		goto out;
+	}
+
+	if (fseq_fw->size < sizeof(*fseq) +
+			    le32_to_cpu(fseq->bt_len) +
+			    le32_to_cpu(fseq->wifi_len)) {
+		IWL_ERR(trans, "invalid image sizes or file size\n");
+		err = -EINVAL;
 		goto out;
 	}
 

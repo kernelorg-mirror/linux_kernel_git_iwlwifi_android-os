@@ -1095,8 +1095,6 @@ struct iwl_fw_fseq_bin_version_v1 {
 	__le32 major, minor;
 }; /* FW_TLV_FSEQ_BIN_VERSION_S */
 
-#define IWL_PDGC_PLATFORM_CONFIG(_val)	(((_val) & 0x10000) >> 16)
-
 /**
  * struct iwl_fw_fseq_bin_version - FSEQ binary version
  * @cnvi_id: CNVI ID, with platform configuration in bit 16
@@ -1129,8 +1127,6 @@ static inline size_t _iwl_tlv_array_len(const struct iwl_ucode_tlv *tlv,
 /* external FSEQ file */
 #define IWL_FSEQ_FILE	"intel/fseq-%04x-%04x"
 #define IWL_FSEQ_MAGIC	"INTEL-CNV-FSEQ\n\0"
-#define IWL_FSEQ_SEPARATOR "FSEQFSEQ"
-#define IWL_FSEQ_SEPARATOR_LEN (sizeof(IWL_FSEQ_SEPARATOR) - 1)
 
 struct iwl_fseq_file {
 	char magic[16];
