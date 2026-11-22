@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0 OR BSD-3-Clause */
 /*
- * Copyright (C) 2012-2014, 2018-2025 Intel Corporation
+ * Copyright (C) 2012-2014, 2018-2026 Intel Corporation
  * Copyright (C) 2013-2015 Intel Mobile Communications GmbH
  * Copyright (C) 2016-2017 Intel Deutschland GmbH
  */
@@ -114,6 +114,14 @@
  * @IWL_MVM_VENDOR_CMD_LINK_INFO_CHANGED_EVENT: Link information is changed
  * @IWL_MVM_VENDOR_CMD_EXIT_EMLSR: exit EMLSR
  * @IWL_MVM_VENDOR_CMD_DBG_CLEAR_MONITOR_BUFFER: clear debug monitor buffer
+ * @IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT: sent when more than the
+ *	configured percentage of the beacons on a link were missed.
+ *	Contains a &IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_PCT and, for
+ *	an MLO connection, a &IWL_MVM_VENDOR_ATTR_LINK_ID attribute.
+ * @IWL_MVM_VENDOR_CMD_SET_UNSTABLE_CONN_THRESH: set the percentage of
+ *	missed beacons above which %IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT
+ *	is sent, given in &IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH.
+ *	0 (the default) disables the event.
  */
 
 enum iwl_mvm_vendor_cmd {
@@ -174,6 +182,8 @@ enum iwl_mvm_vendor_cmd {
 	IWL_MVM_VENDOR_CMD_LINK_INFO_CHANGED_EVENT		= 0x39,
 	IWL_MVM_VENDOR_CMD_EXIT_EMLSR				= 0x3a,
 	IWL_MVM_VENDOR_CMD_DBG_CLEAR_MONITOR_BUFFER		= 0x3b,
+	IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT			= 0x3c,
+	IWL_MVM_VENDOR_CMD_SET_UNSTABLE_CONN_THRESH		= 0x3d,
 };
 
 /**
@@ -818,6 +828,13 @@ enum iwl_vendor_link_type {
  *	DDR RFIM.
  * @IWL_MVM_VENDOR_ATTR_LINK_TYPE: link type (u8) specified as per
  *	&enum iwl_vendor_link_type
+ * @IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_PCT: percentage of the beacons that
+ *	were missed (u8)
+ * @IWL_MVM_VENDOR_ATTR_LINK_ID: MLO link ID (u8), only present for an MLO
+ *	connection, like %NL80211_ATTR_MLO_LINK_ID
+ * @IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH: percentage of missed beacons
+ *	above which %IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT is sent (u8),
+ *	10-90, or 0 to disable it. Other values are rejected.
  *
  * @NUM_IWL_MVM_VENDOR_ATTR: number of vendor attributes
  * @MAX_IWL_MVM_VENDOR_ATTR: highest vendor attribute number
@@ -942,6 +959,9 @@ enum iwl_mvm_vendor_attr {
 	IWL_MVM_VENDOR_ATTR_RFIM_CHAIN_B_DESENSE		= 0x7f,
 	IWL_MVM_VENDOR_ATTR_RFIM_DDR_SNR_THRESHOLD		= 0x80,
 	IWL_MVM_VENDOR_ATTR_LINK_TYPE				= 0x81,
+	IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_PCT			= 0x82,
+	IWL_MVM_VENDOR_ATTR_LINK_ID				= 0x83,
+	IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH		= 0x84,
 
 	NUM_IWL_MVM_VENDOR_ATTR,
 	MAX_IWL_MVM_VENDOR_ATTR = NUM_IWL_MVM_VENDOR_ATTR - 1,

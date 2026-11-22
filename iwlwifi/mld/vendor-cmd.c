@@ -95,6 +95,8 @@ iwl_mld_vendor_attr_policy[NUM_IWL_MVM_VENDOR_ATTR] = {
 	[IWL_MVM_VENDOR_ATTR_STA_HLTK] = NLA_POLICY_EXACT_LEN(HLTK_11AZ_LEN),
 	[IWL_MVM_VENDOR_ATTR_STA_TK] = { .type = NLA_BINARY,
 				         .len = WLAN_KEY_LEN_GCMP_256 },
+	[IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH] =
+		NLA_POLICY_MAX(NLA_U8, IWL_MLD_UNSTABLE_CONN_THRESH_PCT_MAX),
 };
 
 static struct nlattr **iwl_mld_parse_vendor_data(const void *data, int data_len)
@@ -1007,6 +1009,33 @@ static int iwl_mld_vendor_dbg_clear_monitor_buf(struct wiphy *wiphy,
 	return 0;
 }
 
+static int iwl_mld_vendor_set_unstable_conn_thresh(struct wiphy *wiphy,
+						   struct wireless_dev *wdev,
+						   const void *data,
+						   int data_len)
+{
+	struct ieee80211_hw *hw = wiphy_to_ieee80211_hw(wiphy);
+	struct iwl_mld *mld = IWL_MAC80211_GET_MLD(hw);
+	struct nlattr **tb __free(kfree) = NULL;
+	struct nlattr *attr;
+	u8 thresh;
+
+	tb = iwl_mld_parse_vendor_data(data, data_len);
+	if (IS_ERR(tb))
+		return PTR_ERR(tb);
+
+	attr = tb[IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH];
+	if (!attr)
+		return -EINVAL;
+
+	thresh = nla_get_u8(attr);
+	if (thresh && thresh < IWL_MLD_UNSTABLE_CONN_THRESH_PCT_MIN)
+		return -EINVAL;
+
+	mld->unstable_conn_thresh_pct = thresh;
+	return 0;
+}
+
 static const struct wiphy_vendor_command iwl_mld_vendor_commands[] = {
 	{
 		.info = {
@@ -1168,10 +1197,21 @@ static const struct wiphy_vendor_command iwl_mld_vendor_commands[] = {
 		.policy = iwl_mld_vendor_attr_policy,
 		.maxattr = MAX_IWL_MVM_VENDOR_ATTR,
 	},
+	{
+		.info = {
+			.vendor_id = INTEL_OUI,
+			.subcmd = IWL_MVM_VENDOR_CMD_SET_UNSTABLE_CONN_THRESH,
+		},
+		.flags = WIPHY_VENDOR_CMD_NEED_WDEV,
+		.doit = iwl_mld_vendor_set_unstable_conn_thresh,
+		.policy = iwl_mld_vendor_attr_policy,
+		.maxattr = MAX_IWL_MVM_VENDOR_ATTR,
+	},
 };
 
 enum iwl_mvm_vendor_events_idx {
 	IWL_MLD_VENDOR_EVENT_IDX_LINK_INFO_CHANGED,
+	IWL_MLD_VENDOR_EVENT_IDX_UNSTABLE_CONN,
 	NUM_IWL_MLD_VENDOR_EVENT_IDX,
 };
 
@@ -1180,6 +1220,10 @@ iwl_mld_vendor_events[NUM_IWL_MLD_VENDOR_EVENT_IDX] = {
 	[IWL_MLD_VENDOR_EVENT_IDX_LINK_INFO_CHANGED] = {
 		.vendor_id = INTEL_OUI,
 		.subcmd = IWL_MVM_VENDOR_CMD_LINK_INFO_CHANGED_EVENT,
+	},
+	[IWL_MLD_VENDOR_EVENT_IDX_UNSTABLE_CONN] = {
+		.vendor_id = INTEL_OUI,
+		.subcmd = IWL_MVM_VENDOR_CMD_UNSTABLE_CONN_EVENT,
 	},
 };
 
@@ -1194,6 +1238,30 @@ void iwl_mld_send_link_info_changed(struct iwl_mld *mld,
 					  event_idx, GFP_ATOMIC);
 	if (msg)
 		cfg80211_vendor_event(msg, GFP_ATOMIC);
+}
+
+void iwl_mld_send_unstable_conn_event(struct iwl_mld *mld,
+				      struct ieee80211_vif *vif,
+				      u8 link_id, u8 missed_pct)
+{
+	int event_idx = IWL_MLD_VENDOR_EVENT_IDX_UNSTABLE_CONN;
+	struct sk_buff *msg;
+
+	msg = cfg80211_vendor_event_alloc(mld->hw->wiphy,
+					  ieee80211_vif_to_wdev(vif), 100,
+					  event_idx, GFP_KERNEL);
+	if (!msg)
+		return;
+
+	if ((ieee80211_vif_is_mld(vif) &&
+	     nla_put_u8(msg, IWL_MVM_VENDOR_ATTR_LINK_ID, link_id)) ||
+	    nla_put_u8(msg, IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_PCT,
+		       missed_pct)) {
+		kfree_skb(msg);
+		return;
+	}
+
+	cfg80211_vendor_event(msg, GFP_KERNEL);
 }
 
 void iwl_mld_vendor_cmds_register(struct iwl_mld *mld)

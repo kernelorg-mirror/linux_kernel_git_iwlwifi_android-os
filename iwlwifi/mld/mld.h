@@ -338,6 +338,14 @@ struct iwl_mld {
 #endif
 
 	struct iwl_mld_rfi rfi;
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+	/**
+	 * @unstable_conn_thresh_pct: percentage of missed beacons above which
+	 *	the unstable connection vendor event is sent. Can be configured
+	 *	from userspace, 0 (the default) disables the event.
+	 */
+	u8 unstable_conn_thresh_pct;
+#endif
 
 	struct ptp_data ptp_data;
 
