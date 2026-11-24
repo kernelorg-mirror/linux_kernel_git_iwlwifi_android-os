@@ -863,7 +863,10 @@ int iwl_mld_mac80211_add_interface(struct ieee80211_hw *hw,
 	return 0;
 
 err:
-	iwl_mld_rm_vif(mld, vif);
+	if (vif->type == NL80211_IFTYPE_NAN_DATA)
+		iwl_mld_update_nan_mac(mld, NULL);
+	else
+		iwl_mld_rm_vif(mld, vif);
 	return ret;
 }
 
@@ -904,7 +907,10 @@ void iwl_mld_mac80211_remove_interface(struct ieee80211_hw *hw,
 	iwl_mld_vif_from_mac80211(vif)->dbgfs_slink = NULL;
 #endif
 
-	iwl_mld_rm_vif(mld, vif);
+	if (vif->type == NL80211_IFTYPE_NAN_DATA)
+		iwl_mld_update_nan_mac(mld, NULL);
+	else
+		iwl_mld_rm_vif(mld, vif);
 
 	mld->monitor.phy.valid = false;
 }
