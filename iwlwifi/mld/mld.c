@@ -134,6 +134,9 @@ void iwl_construct_mld(struct iwl_mld *mld, struct iwl_trans *trans,
 	/* Setup RX queues sync wait queue */
 	init_waitqueue_head(&mld->rxq_sync.waitq);
 
+	iwl_mld_ftm_initiator_init(mld);
+	iwl_mld_ftm_responder_init(mld);
+
 #ifdef CPTCFG_IWLWIFI_SUPPORT_DEBUG_OVERRIDES
 	iwl_mld_debug_setup_random_nmi(mld);
 #endif
@@ -532,18 +535,17 @@ iwl_op_mode_mld_start(struct iwl_trans *trans, const struct iwl_rf_cfg *cfg,
 	if (ret)
 		goto free_scan_cmd;
 
+	iwl_mld_thermal_initialize(mld);
+
+	iwl_mld_ptp_init(mld);
+
 	ret = iwl_mld_register_hw(mld);
 	if (ret)
-		goto low_latency_free;
+		goto ptp_remove;
 
 	iwl_mld_toggle_tx_ant(mld, &mld->mgmt_tx_ant);
 
 	iwl_mld_add_debugfs_files(mld, dbgfs_dir);
-	iwl_mld_thermal_initialize(mld);
-
-	iwl_mld_ptp_init(mld);
-	iwl_mld_ftm_initiator_init(mld);
-	iwl_mld_ftm_responder_init(mld);
 
 #ifdef CPTCFG_IWLWIFI_DEVICE_TESTMODE
 	iwl_tm_init(trans, fw, &mld->wiphy->mtx, mld);
@@ -558,7 +560,9 @@ iwl_op_mode_mld_start(struct iwl_trans *trans, const struct iwl_rf_cfg *cfg,
 #endif
 	return op_mode;
 
-low_latency_free:
+ptp_remove:
+	iwl_mld_ptp_remove(mld);
+	iwl_mld_thermal_exit(mld);
 	iwl_mld_low_latency_free(mld);
 free_scan_cmd:
 	kfree(mld->scan.cmd);
