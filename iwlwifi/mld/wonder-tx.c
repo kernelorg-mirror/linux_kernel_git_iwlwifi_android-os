@@ -228,6 +228,14 @@ int iwl_mld_wonder_tx(struct iwl_mld_wonder_ctx *wonder_ctx,
 		iwl_trans_free_tx_cmd(mld->trans, dev_tx_cmd);
 		return -EINVAL;
 	}
+
+	if (WARN_ONCE(ieee80211_is_data_qos(hdr->frame_control) &&
+		      (*ieee80211_get_qos_ctl(hdr) & IEEE80211_QOS_CTL_A_MSDU_PRESENT),
+		      "Wonder does not support A-MSDU Tx\n")) {
+		iwl_trans_free_tx_cmd(mld->trans, dev_tx_cmd);
+		return -EINVAL;
+	}
+
 	memcpy(tx_cmd->hdr, skb->data, mh_len);
 
 	tx_cmd->len = cpu_to_le16((u16)skb->len);

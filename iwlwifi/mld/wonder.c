@@ -203,6 +203,12 @@ iwl_mld_wonder_set_capabilities(struct iwl_mld *mld,
 	cap->bits.channel_hopping = 1;
 	cap->bits.rate_adaptation = 1;
 	cap->bits.ampdu_aggregation = 1;
+	/* We do not support A-MSDU Tx in wonder, so set the amsdu_aggregation
+	 * bit which tells the upper layers (both kernel and user space), that
+	 * we offload the A-MSDU Tx. As a result, the upper layers will not
+	 * build A-MSDUs.
+	 */
+	cap->bits.amsdu_aggregation = 1;
 	cap->bits.dynamic_fixed_tx_rate = 1;
 	cap->bits.fcs_not_support = 1;
 	cap->bits.nss = hweight8(iwl_mld_get_valid_tx_ant(mld));
