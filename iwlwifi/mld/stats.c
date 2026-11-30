@@ -173,6 +173,13 @@ int iwl_mld_request_periodic_fw_stats(struct iwl_mld *mld, bool enable)
 				  IWL_STATS_NTFY_TYPE_ID_OPER_PART1) : 0;
 	u32 cfg_time = enable ? PERIODIC_STATS_SECONDS : 0;
 
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+	if (enable &&
+	    iwl_fw_lookup_notif_ver(mld->fw, STATISTICS_GROUP,
+				    STATISTICS_OPER_PART3_NOTIF, 0) == 6)
+		type_mask |= IWL_STATS_NTFY_TYPE_ID_OPER_PART3;
+#endif
+
 	return iwl_mld_send_fw_stats_cmd(mld, cfg_mask, cfg_time, type_mask);
 }
 
@@ -643,3 +650,89 @@ void iwl_mld_handle_stats_oper_part1_notif(struct iwl_mld *mld,
 	/* TODO */
 }
 
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+
+#define IWL_MLD_STATS_PERIOD_USEC	(PERIODIC_STATS_SECONDS * USEC_PER_SEC)
+
+static u32
+iwl_mld_missed_beacons_pct(struct iwl_mld *mld,
+			   const struct ieee80211_bss_conf *bss_conf,
+			   const struct iwl_stats_ntfy_part3_per_link *stats)
+{
+	u32 bcn_int_usec = ieee80211_tu_to_usec(bss_conf->beacon_int);
+	u32 period_beacons;
+
+	if (IWL_FW_CHECK(mld,
+			 stats->total_missed_beacons > stats->expected_beacons,
+			 "missed %u > expected %u beacons\n",
+			 stats->total_missed_beacons, stats->expected_beacons))
+		return 0;
+
+	IWL_DEBUG_STATS(mld, "link %u: beacons expected %u, missed %u\n",
+			bss_conf->link_id, stats->expected_beacons,
+			stats->total_missed_beacons);
+
+	if (WARN_ON_ONCE(!bcn_int_usec))
+		return 0;
+
+	period_beacons = IWL_MLD_STATS_PERIOD_USEC / bcn_int_usec;
+
+	/* Too few samples to be reliable, e.g. the FW listened for only 10
+	 * beacons and missed 5. Require more than half of the period beacons.
+	 */
+	if (stats->expected_beacons <= period_beacons / 2)
+		return 0;
+
+	return stats->total_missed_beacons * 100 / stats->expected_beacons;
+}
+
+void iwl_mld_handle_stats_oper_part3_notif(struct iwl_mld *mld,
+					   struct iwl_rx_packet *pkt)
+{
+	const struct iwl_system_statistics_part3_notif_oper *notif =
+		(void *)&pkt->data;
+
+	BUILD_BUG_ON(ARRAY_SIZE(notif->per_link) <
+		     ARRAY_SIZE(mld->fw_id_to_bss_conf));
+
+	if (!mld->unstable_conn_thresh_pct)
+		return;
+
+	for (u32 fw_id = 0; fw_id < mld->fw->ucode_capa.num_links; fw_id++) {
+		const struct iwl_stats_ntfy_part3_per_link *stats;
+		struct ieee80211_bss_conf *bss_conf;
+		struct iwl_mld_link *link;
+		struct ieee80211_vif *vif;
+		u32 missed_pct;
+
+		bss_conf = iwl_mld_fw_id_to_link_conf(mld, fw_id);
+		if (!bss_conf)
+			continue;
+
+		vif = bss_conf->vif;
+		if (ieee80211_vif_type_p2p(vif) != NL80211_IFTYPE_STATION ||
+		    !iwl_mld_vif_from_mac80211(vif)->authorized)
+			continue;
+
+		link = iwl_mld_link_from_mac80211(bss_conf);
+		if (WARN_ON_ONCE(!link))
+			continue;
+
+		/* The FW resets the counters only when it reports them, so
+		 * the first report may hold the counters of an older link
+		 * that had the same FW id.
+		 */
+		if (!link->part3_stats_seen) {
+			link->part3_stats_seen = true;
+			continue;
+		}
+
+		stats = &notif->per_link[fw_id];
+		missed_pct = iwl_mld_missed_beacons_pct(mld, bss_conf, stats);
+		if (missed_pct > mld->unstable_conn_thresh_pct)
+			iwl_mld_send_unstable_conn_event(mld, vif,
+							 bss_conf->link_id,
+							 missed_pct);
+	}
+}
+#endif

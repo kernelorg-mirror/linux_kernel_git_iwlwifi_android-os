@@ -526,6 +526,9 @@ iwl_mld_init_link(struct iwl_mld *mld, struct ieee80211_bss_conf *link,
 		  struct iwl_mld_link *mld_link)
 {
 	mld_link->average_beacon_energy = 0;
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+	mld_link->part3_stats_seen = false;
+#endif
 
 	iwl_mld_init_internal_sta(&mld_link->bcast_sta);
 	iwl_mld_init_internal_sta(&mld_link->mcast_sta);

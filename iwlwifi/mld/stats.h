@@ -16,6 +16,10 @@ void iwl_mld_handle_stats_oper_notif(struct iwl_mld *mld,
 				     struct iwl_rx_packet *pkt);
 void iwl_mld_handle_stats_oper_part1_notif(struct iwl_mld *mld,
 					   struct iwl_rx_packet *pkt);
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+void iwl_mld_handle_stats_oper_part3_notif(struct iwl_mld *mld,
+					   struct iwl_rx_packet *pkt);
+#endif
 
 int iwl_mld_clear_stats_in_fw(struct iwl_mld *mld);
 

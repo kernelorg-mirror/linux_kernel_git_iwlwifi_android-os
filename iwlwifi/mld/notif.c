@@ -334,6 +334,10 @@ CMD_VERSIONS(stats_oper_notif,
 	     CMD_VER_ENTRY(5, iwl_system_statistics_notif_oper))
 CMD_VERSIONS(stats_oper_part1_notif,
 	     CMD_VER_ENTRY(4, iwl_system_statistics_part1_notif_oper))
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+CMD_VERSIONS(stats_oper_part3_notif,
+	     CMD_VER_ENTRY(6, iwl_system_statistics_part3_notif_oper))
+#endif
 CMD_VERSIONS(rfi_support_notif,
 	     CMD_VER_ENTRY(1, iwl_rfi_support_notif))
 CMD_VERSIONS(bt_coex_notif,
@@ -428,6 +432,10 @@ const struct iwl_rx_handler iwl_mld_rx_handlers[] = {
 			     stats_oper_notif, RX_HANDLER_ASYNC)
 	RX_HANDLER_NO_OBJECT(STATISTICS_GROUP, STATISTICS_OPER_PART1_NOTIF,
 			     stats_oper_part1_notif, RX_HANDLER_ASYNC)
+#ifdef CPTCFG_IWL_VENDOR_CMDS
+	RX_HANDLER_NO_OBJECT(STATISTICS_GROUP, STATISTICS_OPER_PART3_NOTIF,
+			     stats_oper_part3_notif, RX_HANDLER_ASYNC)
+#endif
 
 	RX_HANDLER_NO_OBJECT(LEGACY_GROUP, MFUART_LOAD_NOTIFICATION,
 			     mfuart_notif, RX_HANDLER_SYNC)

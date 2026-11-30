@@ -92,6 +92,14 @@ struct iwl_mld_link {
 	struct iwl_mld_int_sta mon_sta;
 #ifdef CPTCFG_IWL_VENDOR_CMDS
 	int last_vendor_event;
+	/**
+	 * @part3_stats_seen: Whether a part3 report was already received for
+	 *	this link. The FW resets the part3 counters only after reporting
+	 *	them, so the first report for a new link may contain stale
+	 *	counters from a previous link with the same FW ID and must be
+	 *	ignored.
+	 */
+	bool part3_stats_seen;
 #endif
 	int last_cqm_rssi_event;
 
