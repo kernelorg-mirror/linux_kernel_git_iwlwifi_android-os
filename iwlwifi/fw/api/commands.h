@@ -721,6 +721,7 @@ enum iwl_statistics_subcmd_ids {
 
 	/**
 	 * @STATISTICS_OPER_PART3_NOTIF: Notification about operational part3
+	 *	statistics &struct iwl_system_statistics_part3_notif_oper
 	 */
 	STATISTICS_OPER_PART3_NOTIF = 0x3,
 
