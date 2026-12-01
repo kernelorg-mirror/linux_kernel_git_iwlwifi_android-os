@@ -955,8 +955,12 @@ static size_t iwl_xvt_get_lari_config_cmd_size(u8 cmd_ver)
 	size_t cmd_size;
 
 	switch (cmd_ver) {
-	case 15:
+	case 16:
 		cmd_size = sizeof(struct iwl_lari_config_change_cmd);
+		break;
+	case 15:
+		cmd_size = offsetof(struct iwl_lari_config_change_cmd,
+				    config_override_mask);
 		break;
 	case 14:
 		cmd_size = offsetof(struct iwl_lari_config_change_cmd,
@@ -1051,7 +1055,13 @@ static int iwl_xvt_fill_lari_config(struct iwl_fw_runtime *fwrt,
 	memset(cmd, 0, sizeof(*cmd));
 	*cmd_size = iwl_xvt_get_lari_config_cmd_size(cmd_ver);
 
-	cmd->config_bitmap = iwl_xvt_get_lari_config_bitmap(fwrt);
+	if (cmd_ver >= 16) {
+		ret = iwl_bios_get_dsm(fwrt, DSM_FUNC_DISABLE_SRD, &value);
+		if (!ret)
+			cmd->oem_config_dsm1_bitmap = value;
+	} else {
+		cmd->config_bitmap = iwl_xvt_get_lari_config_bitmap(fwrt);
+	}
 
 	ret = iwl_bios_get_dsm(fwrt, DSM_FUNC_11AX_ENABLEMENT, &value);
 	if (!ret) {
@@ -1165,9 +1175,16 @@ static int iwl_xvt_fill_lari_config(struct iwl_fw_runtime *fwrt,
 	    cmd->oem_unii9_enable ||
 	    cmd->wcpe_bitmap ||
 	    cmd->oem_supported_dsm_bitmap) {
+		if (cmd_ver >= 16)
+			IWL_DEBUG_RADIO(fwrt,
+					"sending LARI_CONFIG_CHANGE, oem_config_dsm1_bitmap=0x%x\n",
+					cmd->oem_config_dsm1_bitmap);
+		else
+			IWL_DEBUG_RADIO(fwrt,
+					"sending LARI_CONFIG_CHANGE, config_bitmap=0x%x\n",
+					le32_to_cpu(cmd->config_bitmap));
 		IWL_DEBUG_RADIO(fwrt,
-				"sending LARI_CONFIG_CHANGE, config_bitmap=0x%x, oem_11ax_allow_bitmap=0x%x\n",
-				le32_to_cpu(cmd->config_bitmap),
+				"sending LARI_CONFIG_CHANGE, oem_11ax_allow_bitmap=0x%x\n",
 				le32_to_cpu(cmd->oem_11ax_allow_bitmap));
 		IWL_DEBUG_RADIO(fwrt,
 				"sending LARI_CONFIG_CHANGE, oem_unii4_allow_bitmap=0x%x, chan_state_active_bitmap=0x%x, cmd_ver=%d\n",
