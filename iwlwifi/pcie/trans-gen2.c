@@ -338,13 +338,6 @@ static void iwl_pcie_get_rf_name(struct iwl_trans *trans)
 		else
 			pos = scnprintf(buf, buflen, "PE");
 		break;
-	case CSR_HW_RFID_TYPE(CSR_HW_RF_ID_TYPE_EG):
-		if (SILICON_Z_STEP ==
-		    CSR_HW_RFID_STEP(trans->info.hw_rf_id))
-			pos = scnprintf(buf, buflen, "EGSTC");
-		else
-			pos = scnprintf(buf, buflen, "EG");
-		break;
 	default:
 		return;
 	}

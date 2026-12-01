@@ -357,22 +357,6 @@ static void iwl_mld_hw_set_nan(struct iwl_mld *mld)
 	hw->wiphy->nan_capa.phy.he = mld->nvm_data->nan_phy_capa.he;
 }
 
-static bool iwl_mld_is_cip_supported(struct iwl_mld *mld)
-{
-	if (CSR_HW_RFID_TYPE(mld->trans->info.hw_rf_id) != IWL_CFG_RF_TYPE_PE &&
-	if (CSR_HW_RFID_TYPE(mld->trans->info.hw_rf_id) != IWL_CFG_RF_TYPE_EG))
-		return false;
-
-#ifdef CPTCFG_IWLWIFI_SUPPORT_DEBUG_OVERRIDES
-	return mld->trans->dbg_cfg.MLD_CIP_ENABLED;
-#else
-	/*
-	 * D3 rekey support for the CIGTK wasn't tested yet.
-	 */
-	return false;
-#endif
-}
-
 static void iwl_mac_hw_set_wiphy(struct iwl_mld *mld)
 {
 	struct ieee80211_hw *hw = mld->hw;
