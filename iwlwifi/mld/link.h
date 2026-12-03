@@ -54,7 +54,6 @@ struct iwl_probe_resp_data {
  * @bcast_sta: station used for broadcast packets. Used in AP, GO and IBSS.
  * @mcast_sta: station used for multicast packets. Used in AP, GO and IBSS.
  * @mon_sta: station used for TX injection in monitor interface.
- * @last_vendor_event: rssi of the last vendor event
  * @last_cqm_rssi_event: rssi of the last cqm rssi event
  * @average_beacon_energy: average beacon energy for beacons received during
  *	client connections
@@ -91,6 +90,9 @@ struct iwl_mld_link {
 	struct iwl_mld_int_sta mcast_sta;
 	struct iwl_mld_int_sta mon_sta;
 #ifdef CPTCFG_IWL_VENDOR_CMDS
+	/**
+	 * @last_vendor_event: rssi of the last vendor event
+	 */
 	int last_vendor_event;
 	/**
 	 * @part3_stats_seen: Whether a part3 report was already received for
