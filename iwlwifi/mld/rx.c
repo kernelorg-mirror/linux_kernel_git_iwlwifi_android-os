@@ -2741,7 +2741,7 @@ void iwl_mld_rx_mpdu(struct iwl_mld *mld, struct napi_struct *napi,
 	u32 mpdu_len;
 	enum iwl_mld_reorder_result reorder_res;
 	struct ieee80211_rx_status *rx_status;
-	unsigned int alloc_size;
+	unsigned int alloc_size = 128;
 
 	if (unlikely(mld->fw_status.in_hw_restart))
 		return;
@@ -2758,14 +2758,12 @@ void iwl_mld_rx_mpdu(struct iwl_mld *mld, struct napi_struct *napi,
 
 	iwl_mld_fill_phy_data_from_mpdu(mld, mpdu_desc, &phy_data);
 
-	/*
-	 * Don't use dev_alloc_skb(), we'll have enough headroom once
+	/* Don't use dev_alloc_skb(), we'll have enough headroom once
 	 * ieee80211_hdr pulled.
 	 *
 	 * For monitor mode we need more space to include the full PHY
 	 * notification data.
 	 */
-	alloc_size = 128;
 	if (unlikely(mld->monitor.on) && phy_data.ntfy)
 		alloc_size += sizeof(struct iwl_rx_phy_air_sniffer_ntfy);
 
