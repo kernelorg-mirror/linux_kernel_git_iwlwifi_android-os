@@ -67,6 +67,25 @@ static int validate_rfi_desense(const struct nlattr *attr,
 	return 0;
 }
 
+static int
+iwl_mld_validate_unstable_conn_thresh(const struct nlattr *attr,
+				      struct netlink_ext_ack *extack)
+{
+	u8 thresh = nla_get_u8(attr);
+
+	if (thresh && (thresh < IWL_MLD_UNSTABLE_CONN_THRESH_PCT_MIN ||
+		       thresh > IWL_MLD_UNSTABLE_CONN_THRESH_PCT_MAX)) {
+		NL_SET_ERR_MSG_ATTR(extack, attr,
+				    "must be 0 (disable) or "
+				    __stringify(IWL_MLD_UNSTABLE_CONN_THRESH_PCT_MIN)
+				    "-"
+				    __stringify(IWL_MLD_UNSTABLE_CONN_THRESH_PCT_MAX));
+		return -EINVAL;
+	}
+
+	return 0;
+}
+
 static const struct nla_policy
 iwl_mld_vendor_attr_policy[NUM_IWL_MVM_VENDOR_ATTR] = {
 	[IWL_MVM_VENDOR_ATTR_COUNTRY] = { .type = NLA_STRING, .len = 2 },
@@ -101,7 +120,8 @@ iwl_mld_vendor_attr_policy[NUM_IWL_MVM_VENDOR_ATTR] = {
 	[IWL_MVM_VENDOR_ATTR_STA_TK] = { .type = NLA_BINARY,
 				         .len = WLAN_KEY_LEN_GCMP_256 },
 	[IWL_MVM_VENDOR_ATTR_MISSED_BEACONS_THRESH] =
-		NLA_POLICY_MAX(NLA_U8, IWL_MLD_UNSTABLE_CONN_THRESH_PCT_MAX),
+		NLA_POLICY_VALIDATE_FN(NLA_U8,
+				       iwl_mld_validate_unstable_conn_thresh),
 };
 
 static struct nlattr **iwl_mld_parse_vendor_data(const void *data, int data_len)
@@ -1238,7 +1258,6 @@ static int iwl_mld_vendor_set_unstable_conn_thresh(struct wiphy *wiphy,
 	struct iwl_mld *mld = IWL_MAC80211_GET_MLD(hw);
 	struct nlattr **tb __free(kfree) = NULL;
 	struct nlattr *attr;
-	u8 thresh;
 
 	tb = iwl_mld_parse_vendor_data(data, data_len);
 	if (IS_ERR(tb))
@@ -1248,11 +1267,7 @@ static int iwl_mld_vendor_set_unstable_conn_thresh(struct wiphy *wiphy,
 	if (!attr)
 		return -EINVAL;
 
-	thresh = nla_get_u8(attr);
-	if (thresh && thresh < IWL_MLD_UNSTABLE_CONN_THRESH_PCT_MIN)
-		return -EINVAL;
-
-	mld->unstable_conn_thresh_pct = thresh;
+	mld->unstable_conn_thresh_pct = nla_get_u8(attr);
 	return 0;
 }
 
