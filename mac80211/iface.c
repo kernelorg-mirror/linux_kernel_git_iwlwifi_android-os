@@ -990,12 +990,7 @@ static const struct net_device_ops ieee80211_dataif_ops_itxq = {
 	.ndo_start_xmit		= ieee80211_subif_start_xmit,
 	.ndo_set_rx_mode	= ieee80211_set_multicast_list,
 	.ndo_set_mac_address	= ieee80211_change_mac,
-#if LINUX_VERSION_IS_GEQ(4,11,0)
 	.ndo_get_stats64	= ieee80211_get_stats64,
-#else
-	.ndo_get_stats64 = bp_ieee80211_get_stats64,
-#endif
-
 };
 
 static u16 ieee80211_monitor_select_queue(struct net_device *dev,

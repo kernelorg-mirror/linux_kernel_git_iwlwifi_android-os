@@ -4322,9 +4322,7 @@ void __ieee80211_schedule_txq(struct ieee80211_hw *hw,
 }
 EXPORT_SYMBOL(__ieee80211_schedule_txq);
 
-#if LINUX_VERSION_IS_GEQ(4,10,0)
 DEFINE_STATIC_KEY_FALSE(aql_disable);
-#endif
 
 bool ieee80211_txq_airtime_check(struct ieee80211_hw *hw,
 				 struct ieee80211_txq *txq)
@@ -4335,10 +4333,8 @@ bool ieee80211_txq_airtime_check(struct ieee80211_hw *hw,
 	if (!wiphy_ext_feature_isset(local->hw.wiphy, NL80211_EXT_FEATURE_AQL))
 		return true;
 
-#if LINUX_VERSION_IS_GEQ(4,10,0)
 	if (static_branch_unlikely(&aql_disable))
 		return true;
-#endif
 
 	if (!txq->sta)
 		return atomic_read(&local->aql_mc_pending_airtime) <

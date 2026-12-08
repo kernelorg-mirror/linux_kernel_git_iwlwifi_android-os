@@ -1496,9 +1496,7 @@ enum mac80211_scan_state {
 	SCAN_ABORT,
 };
 
-#if LINUX_VERSION_IS_GEQ(4,10,0)
 DECLARE_STATIC_KEY_FALSE(aql_disable);
-#endif
 
 struct ieee80211_local {
 	/* embed the driver visible part.
