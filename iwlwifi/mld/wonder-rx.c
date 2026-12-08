@@ -155,7 +155,7 @@ bool iwl_mld_wonder_rx_frame(struct iwl_mld *mld,
 	struct iwl_mld_wonder_ctx *wonder_ctx = &iwl_mld_wonder_ctx;
 	/* netdev can be freed concurrently, see netdev_destroy(). */
 	struct net_device *netdev = READ_ONCE(wonder_ctx->netdev);
-	struct ieee80211_hdr *hdr = (void *)skb->data;
+	struct ieee80211_hdr *hdr = (void *)skb_mac_header(skb);
 
 	if (!wonder_ctx->mld || wonder_ctx->mld != mld || !netdev ||
 	    !netif_running(netdev))
@@ -181,6 +181,12 @@ bool iwl_mld_wonder_rx_frame(struct iwl_mld *mld,
 			 "wonder-rx: frame on wonder link not addressed to us: %pM\n",
 			 hdr->addr1))
 		goto drop;
+
+	/* Drop the radiotap data (e.g. HE/EHT) put before the header */
+	skb_pull(skb, skb_mac_offset(skb));
+	rx_status->flag &= ~(RX_FLAG_RADIOTAP_HE | RX_FLAG_RADIOTAP_HE_MU |
+			     RX_FLAG_RADIOTAP_VHT | RX_FLAG_RADIOTAP_LSIG |
+			     RX_FLAG_RADIOTAP_TLV_AT_END);
 
 	/* Consume all BACK frames: RX BA is handled here, TX BA is in FW */
 	if (ieee80211_is_action(hdr->frame_control)) {
